@@ -36,11 +36,21 @@
   border-radius: clamp(5px, 0.7vw, 12px);
   background: #000;
 }
-.videoContainer iframe {
+.videoContainer video {
   width: 100%;
   height: 100%;
   display: block;
   border: none;
+  object-fit: contain;
+}
+.error {
+  padding: 24px;
+  color: #fff;
+  text-align: center;
+}
+.error a {
+  color: var(--lime);
+  text-decoration: underline;
 } /* ========================================================= BOTÓN CERRAR ========================================================= */
 .closeButton {
   position: absolute;
