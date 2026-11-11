@@ -87,15 +87,25 @@ exports.verifyWebhookSignature = (req) => {
   });
 };
 
-exports.webhook = async (data) => {
-  if (data.type !== "payment") return;
+exports.webhook = async (data = {}, query = {}) => {
+  if ((query.type || data.type) !== "payment") return;
 
-  const paymentId = data["data.id"];
-  if (!paymentId) throw new Error("Webhook de pago sin identificador.");
+  // La firma autentica el ID de la URL. El body de MP usa data: { id }.
+  const paymentId = query["data.id"];
+  if (typeof paymentId !== "string" || !/^\d+$/.test(paymentId)) {
+    throw new Error("Webhook de pago sin identificador válido firmado.");
+  }
+  const bodyId = data.data?.id ?? data["data.id"];
+  if (bodyId != null && String(bodyId) !== paymentId) {
+    throw new Error("El identificador del pago no coincide con la firma.");
+  }
 
   const payment = await new Payment(mpClient).get({ id: paymentId });
 
   if (payment.status !== "approved") return;
+  if (config.isProd && payment.live_mode !== true) {
+    throw new Error("Un pago de prueba no puede activar Premium en producción.");
+  }
 
   if (
     Number(payment.transaction_amount) !== PREMIUM_PRICE ||

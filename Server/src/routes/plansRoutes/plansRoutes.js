@@ -27,7 +27,7 @@ router.post("/webhook", async (req, res) => {
       return res.sendStatus(403);
     }
 
-    await plansController.webhook(req.body);
+    await plansController.webhook(req.body, req.query);
     res.sendStatus(200);
   } catch (error) {
     console.error(error);
