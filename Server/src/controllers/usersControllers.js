@@ -1,5 +1,6 @@
 const {
   User,
+  PremiumPayment,
   PasswordResetToken,
   EmailVerificationCode,
   AccountDeletionToken,
@@ -361,11 +362,22 @@ exports.updateUser = async (id, updatedData, requester) => {
 
     if (requester && requester.rol === "admin") {
       if (updatedData.plan !== undefined) {
+        if (!["premium", "notPremium"].includes(updatedData.plan)) throw new Error("Plan inválido");
         fieldsToApply.plan = updatedData.plan;
       }
     }
 
-    await user.update(fieldsToApply);
+    if (fieldsToApply.plan !== undefined) {
+      await sequelize.transaction(async transaction => {
+        const lockedUser = await User.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE });
+        if (!lockedUser) throw new Error("User not found");
+        await PremiumPayment.update({ preserveExistingPremium: fieldsToApply.plan === "premium" }, { where: { userId: id }, transaction });
+        await lockedUser.update(fieldsToApply, { transaction });
+      });
+      await user.reload();
+    } else {
+      await user.update(fieldsToApply);
+    }
 
     return sanitizeUser(user);
   } catch (error) {

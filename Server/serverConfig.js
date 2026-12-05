@@ -6,7 +6,9 @@ const helmet = require("helmet");
 const config = require("./src/config/dotenv");
 
 const router = require("./src/routes/routes");
-const { Chat } = require("./src/DB_config");
+const { Chat, conn } = require("./src/DB_config");
+const { createReadinessProbe } = require("./src/utils/readiness");
+const checkDatabase = createReadinessProbe(() => conn.authenticate());
 const { generalLimiter } = require("./src/middleware/rateLimiters");
 
 const app = express();
@@ -107,12 +109,16 @@ app.use(morgan("dev"));
 // Liveness no toca la base de datos: permite que Render detecte que el proceso
 // abrió el puerto mientras PostgreSQL termina de iniciar. /ready sí informa si
 // la aplicación está lista para atender tráfico.
-app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
-app.get("/ready", (req, res) =>
-  res.status(req.app.get("dbReady") ? 200 : 503).json({
-    status: req.app.get("dbReady") ? "ready" : "starting",
-  }),
-);
+app.get("/health", (_req, res) => res.status(200).json({
+  status: "ok",
+  revision: process.env.RENDER_GIT_COMMIT || null,
+}));
+app.get("/ready", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const started = req.app.get("dbReady");
+  const ready = started && await checkDatabase();
+  res.status(ready ? 200 : 503).json({ status: ready ? "ready" : started ? "unavailable" : "starting" });
+});
 
 app.use(
   cors({

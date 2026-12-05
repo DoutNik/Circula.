@@ -1,3 +1,13 @@
+# Despliegue vigente
+
+Frontend público: https://circula.pages.dev/
+
+API: https://circula-api-bmbv.onrender.com
+
+El procedimiento de lanzamiento y las verificaciones pendientes están en [LAUNCH_READINESS.md](LAUNCH_READINESS.md). Las instrucciones históricas siguientes incluyen Workers y dominios de ejemplo: no usarlas para reemplazar las URLs actuales.
+
+---
+
 # Despliegue: Cloudflare + Render + Neon
 
 ## Configuración actual (Workers con archivos estáticos)

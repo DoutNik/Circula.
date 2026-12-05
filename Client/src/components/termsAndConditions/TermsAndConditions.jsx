@@ -21,7 +21,7 @@ const sections = [
       ["Interés o like:", " la manifestación de interés de un usuario en una publicación."],
       ["Match:", " la coincidencia que se genera cuando existe interés mutuo entre productos publicados por distintos usuarios."],
       ["Canje:", " el acuerdo privado por el cual dos usuarios deciden intercambiar los productos involucrados."],
-      ["Premium:", " la suscripción paga que habilita funcionalidades adicionales."],
+      ["Premium:", " el acceso pago que habilita funcionalidades adicionales."],
       ["Contenido:", " las fotografías, descripciones, mensajes y demás materiales incorporados por los usuarios."]
     ]
   },
@@ -136,30 +136,27 @@ const sections = [
     ]
   },
   {
-    title: "12. Suscripción Premium",
+    title: "12. Acceso Premium",
     paragraphs: [
-      "Circula ofrece una suscripción Premium de pago, con cobro recurrente a través de Mercado Pago, que habilita las siguientes funcionalidades:"
+      "La oferta actual de Premium cuesta $2.000 ARS en un único pago mediante Mercado Pago, sin vencimiento programado ni renovaciones automáticas. Habilita las siguientes funcionalidades:"
     ],
     bullets: [
       ["a.", " Consultar quién manifestó interés en los productos del usuario y qué producto ofrece a cambio, según las funcionalidades disponibles en la Plataforma."],
       ["b.", " Publicar una cantidad ilimitada de productos, de acuerdo con las condiciones del plan vigente."]
     ],
     paragraphs2: [
-      "El alcance de Premium será el que se informe claramente antes de contratar. El Titular podrá modificar las funcionalidades para el futuro, respetando las condiciones contratadas y los derechos de los suscriptores.",
+      "El alcance de Premium será el que se informe claramente antes de contratar. El Titular podrá modificar las funcionalidades para el futuro, respetando las condiciones contratadas y los derechos de quienes compraron el acceso.",
       "El precio, la moneda, la periodicidad exacta del cobro, la fecha de renovación, las condiciones de cualquier período de prueba y las demás condiciones comerciales deberán mostrarse de manera clara antes de confirmar el pago.",
       "La contratación de Premium no garantiza que otros usuarios manifiesten interés, que se generen matches ni que se complete un canje."
     ]
   },
   {
-    title: "13. Pagos, renovación, cancelación y reembolsos",
+    title: "13. Pagos y reembolsos",
     paragraphs: [
       "Los pagos de Premium se procesan mediante Mercado Pago y están sujetos a las condiciones del medio de pago y a las condiciones informadas durante la contratación.",
-      "La suscripción tiene carácter recurrente cuando así se indique en la oferta y se renueva conforme al período informado, salvo que sea cancelada.",
-      "El usuario debe disponer de un medio válido de pago y revisar las condiciones de renovación antes de confirmar la suscripción.",
-      "La cancelación deberá poder solicitarse mediante un mecanismo accesible y conforme a la legislación aplicable. Cuando la contratación se haya realizado electrónicamente, deberán respetarse los derechos de rescisión por medios electrónicos que correspondan. Si la Plataforma no ofrece actualmente una opción interna de cancelación, deberá indicarse un canal alternativo claro y efectivo, sin perjuicio de los mecanismos que permita Mercado Pago.",
-      "El usuario podrá solicitar asistencia para cancelar la suscripción a través del canal de contacto oficial que el Titular habilite. El procedimiento definitivo deberá precisarse antes de publicar estos términos.",
-      "La cancelación impedirá futuras renovaciones según las condiciones aplicables, pero no implica necesariamente la devolución automática de importes ya cobrados.",
-      "No se ofrecerán reembolsos voluntarios como política general, sin perjuicio del derecho de revocación, devolución, reintegro, desconocimiento de cargos u otros derechos que resulten obligatorios conforme a la legislación aplicable o a las condiciones de Mercado Pago. Ninguna disposición de esta sección debe interpretarse como una renuncia anticipada a derechos irrenunciables del consumidor.",
+      "No hay cobros mensuales ni renovaciones que debas cancelar. El acceso se habilita cuando Circula confirma el pago aprobado con Mercado Pago; la fecha en que Mercado Pago liquida el dinero al vendedor no determina la activación.",
+      "Para consultar un pago o solicitar un reintegro escribí a carlosklema@hotmail.com con el identificador de la operación. No envíes datos de tarjeta ni contraseñas. También podés usar los mecanismos de ayuda de Mercado Pago.",
+      "Un reembolso total o un contracargo retira el acceso asociado a ese pago. Un reembolso parcial conserva ese acceso. Si existe otra compra válida o un acceso otorgado por administración, se evaluará su vigencia de forma independiente. Estas reglas no limitan los derechos que correspondan por la legislación aplicable.",
       "El tratamiento de cobros duplicados, pagos no autorizados, errores de facturación o interrupciones de las funcionalidades Premium deberá realizarse conforme a la normativa aplicable y a las circunstancias del caso."
     ]
   },
@@ -198,7 +195,7 @@ const sections = [
     paragraphs: [
       "Circula se ofrece según las funcionalidades disponibles en cada momento. El Titular procurará mantener el servicio operativo, pero no garantiza disponibilidad ininterrumpida, ausencia absoluta de errores ni compatibilidad con todos los dispositivos o sistemas.",
       "Podrán producirse interrupciones por mantenimiento, fallos técnicos, servicios de terceros, incidentes de seguridad o circunstancias ajenas al control razonable del Titular.",
-      "El Titular podrá modificar, actualizar, suspender o retirar funcionalidades por motivos operativos, técnicos, legales o de seguridad, respetando los derechos aplicables y las condiciones de las suscripciones vigentes."
+      "El Titular podrá modificar, actualizar, suspender o retirar funcionalidades por motivos operativos, técnicos, legales o de seguridad, respetando los derechos aplicables y las condiciones de los accesos Premium adquiridos."
     ]
   },
   {
@@ -288,7 +285,10 @@ export default function TermsAndConditions() {
           <ol>
             {sections.map((section, index) => (
               <li key={section.title}>
-                <a href={`#seccion-${index + 1}`}>
+                <a href={`#seccion-${index + 1}`} onClick={(event) => {
+                  event.preventDefault();
+                  document.getElementById(`seccion-${index + 1}`)?.scrollIntoView({ block: "start" });
+                }}>
                   {section.title.replace(/^\d+\.\s*/, "")}
                 </a>
               </li>

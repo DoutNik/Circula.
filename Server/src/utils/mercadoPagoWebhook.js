@@ -8,7 +8,7 @@ const verifyMercadoPagoSignature = ({ headers = {}, query = {}, secret, now = Da
   const xSignature = headers["x-signature"];
   const xRequestId = headers["x-request-id"];
   const dataId = query["data.id"];
-  if (!xSignature || !xRequestId || !dataId) return false;
+  if ([xSignature, xRequestId, dataId].some(value => typeof value !== "string" || !value)) return false;
 
   const fields = Object.fromEntries(
     xSignature.split(",").map((part) => {
@@ -17,13 +17,15 @@ const verifyMercadoPagoSignature = ({ headers = {}, query = {}, secret, now = Da
     }),
   );
   const timestamp = Number(fields.ts);
+  const timestampSeconds = /^\d{13}$/.test(fields.ts) ? timestamp / 1000 : timestamp;
   const signature = fields.v1;
   const nowInSeconds = Math.floor(now / 1000);
 
   if (
-    !signature ||
+    !/^[a-f0-9]{64}$/.test(signature || "") ||
+    !/^\d{10}(\d{3})?$/.test(fields.ts || "") ||
     !Number.isFinite(timestamp) ||
-    Math.abs(nowInSeconds - timestamp) > WEBHOOK_TOLERANCE_SECONDS
+    Math.abs(nowInSeconds - timestampSeconds) > WEBHOOK_TOLERANCE_SECONDS
   ) {
     return false;
   }

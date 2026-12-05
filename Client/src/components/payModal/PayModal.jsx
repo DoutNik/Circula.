@@ -72,7 +72,9 @@ const PayModal = ({ isOpen, onClose }) => {
             {" "}
             {isLoading ? "Preparando pago…" : "Sé Premium"}{" "}
           </button>{" "}
-          <h6> Un pago de $2000 ARS </h6>{" "}
+          <p><strong>Pago único de $2.000 ARS</strong></p>
+          <p>Sin vencimiento programado. Sin cobros mensuales ni renovación automática.</p>
+          <p>Se activa al confirmar el pago. <a href="/#/terminos-y-condiciones">Ver condiciones y reembolsos</a>.</p>{" "}
         </div>{" "}
       </motion.div>{" "}
     </motion.div>

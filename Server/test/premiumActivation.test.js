@@ -11,11 +11,16 @@ function setup(overrides = {}) {
     Object.assign(this, value);
   }};
   const payment = {
+    id: "456",
     status: "approved", live_mode: true, transaction_amount: 2000,
     currency_id: "ARS", external_reference: "10", ...overrides,
   };
   const dependencies = {
     "../DB_config": { User: { findByPk: async id => id === 10 ? user : null } },
+    "../utils/premiumPayments": { reconcilePremiumPayment: async () => {
+      if (user.plan !== "premium") await user.update({ plan: "premium" });
+      return { outcome: "premium" };
+    } },
     "../utils/mercadoPagoWebhook": require("../src/utils/mercadoPagoWebhook"),
     "../config/dotenv": { isProd: true },
     dotenv: { config() {} },

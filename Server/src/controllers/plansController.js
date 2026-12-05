@@ -1,4 +1,5 @@
-const { User } = require("../DB_config");
+const { User, PremiumPayment, conn } = require("../DB_config");
+const { reconcilePremiumPayment } = require("../utils/premiumPayments");
 const { verifyMercadoPagoSignature } = require("../utils/mercadoPagoWebhook");
 const config = require("../config/dotenv");
 require("dotenv").config();
@@ -102,7 +103,7 @@ exports.webhook = async (data = {}, query = {}) => {
 
   const payment = await new Payment(mpClient).get({ id: paymentId });
 
-  if (payment.status !== "approved") return;
+  if (!["approved", "refunded", "charged_back", "cancelled"].includes(payment.status)) return;
   if (config.isProd && payment.live_mode !== true) {
     throw new Error("Un pago de prueba no puede activar Premium en producción.");
   }
@@ -119,12 +120,10 @@ exports.webhook = async (data = {}, query = {}) => {
     throw new Error("El pago no tiene una referencia de usuario válida");
   }
 
-  const user = await User.findByPk(userId);
-  if (!user) throw new Error("User not found");
-
-  if (user.plan === "premium") return; // evitar duplicados
-
-  await user.update({ plan: "premium" });
-
-  return true;
+  const result = await reconcilePremiumPayment({
+    userId, paymentId, User, PremiumPayment, conn, isProd: config.isProd,
+    fetchPayment: id => new Payment(mpClient).get({ id }),
+  });
+  console.info("premium-payment", { paymentId, ...result });
+  return result;
 };

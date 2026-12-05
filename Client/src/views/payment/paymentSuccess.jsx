@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../api/api";
 import style from "./paymentSuccess.module.css";
@@ -6,82 +6,55 @@ import style from "./paymentSuccess.module.css";
 const MAX_ATTEMPTS = 8;
 const RETRY_INTERVAL = 2000;
 
-const PaymentSuccess = () => {
+const PaymentSuccess = ({ onPlanUpdated }) => {
   const navigate = useNavigate();
-
   const [status, setStatus] = useState("loading");
   const [attempt, setAttempt] = useState(0);
-
-  const checkPremium = useCallback(async () => {
-    try {
-      const response = await api.get("/users/userId");
-
-      if (response?.data?.plan === "premium") {
-        setStatus("premium");
-        return true;
-      }
-
-      return false;
-    } catch (error) {
-      console.error(
-        "Error al verificar el plan Premium:",
-        error
-      );
-
-      setStatus("error");
-      return false;
-    }
-  }, []);
+  const [retry, setRetry] = useState(0);
+  const [needsLogin, setNeedsLogin] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     let timeoutId;
 
     const verifyPayment = async (currentAttempt = 0) => {
-      if (cancelled) return;
-
       setAttempt(currentAttempt);
-
-      const isPremium = await checkPremium();
-
-      if (cancelled) return;
-
-      if (isPremium) {
-        return;
+      let nextStatus = "pending";
+      try {
+        const response = await api.get("/users/userId", { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        if (response.data?.plan === "premium") {
+          onPlanUpdated?.(response.data);
+          setStatus("premium");
+          return;
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (error.response?.status === 401) {
+          setNeedsLogin(true);
+          setStatus("error");
+          return;
+        }
+        nextStatus = "error";
       }
 
       if (currentAttempt >= MAX_ATTEMPTS - 1) {
-        setStatus("pending");
+        setStatus(nextStatus);
         return;
       }
-
-      setStatus("loading");
-
-      timeoutId = window.setTimeout(() => {
-        verifyPayment(currentAttempt + 1);
-      }, RETRY_INTERVAL);
+      timeoutId = window.setTimeout(() => verifyPayment(currentAttempt + 1), RETRY_INTERVAL);
     };
 
-    verifyPayment();
-
-    return () => {
-      cancelled = true;
-
-      if (timeoutId) {
-        window.clearTimeout(timeoutId);
-      }
-    };
-  }, [checkPremium]);
-
-  const handleRetry = async () => {
     setStatus("loading");
+    setNeedsLogin(false);
+    verifyPayment();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timeoutId);
+    };
+  }, [retry, onPlanUpdated]);
 
-    const isPremium = await checkPremium();
-
-    if (!isPremium) {
-      setStatus("pending");
-    }
-  };
+  const handleRetry = () => setRetry(value => value + 1);
 
   return (
     <main className={style.container}>
@@ -131,12 +104,12 @@ const PaymentSuccess = () => {
             </div>
 
             <h1 className={style.title}>
-              Pago aprobado
+              Activación pendiente
             </h1>
 
             <p className={style.text}>
-              El pago fue recibido, pero Premium todavía
-              no aparece activado en tu cuenta.
+              Todavía no pudimos confirmar la activación de Premium.
+              Revisá el estado de tu operación en Mercado Pago antes de volver a pagar.
             </p>
 
             <div className={style.notice}>
@@ -174,7 +147,7 @@ const PaymentSuccess = () => {
             </div>
 
             <h1 className={style.successTitle}>
-              ¡Pago aprobado!
+              ¡Premium activado!
             </h1>
 
             <h2 className={style.subtitle}>
@@ -196,11 +169,6 @@ const PaymentSuccess = () => {
                 <li>
                   👀 Ver quién quiere canjear contigo
                 </li>
-                <li>
-                  ⭐ Mayor visibilidad de tus artículos
-                </li>
-                <li>⚡ Prioridad en búsquedas</li>
-                <li>🔒 Acceso a funciones exclusivas</li>
               </ul>
             </div>
 
@@ -238,17 +206,18 @@ const PaymentSuccess = () => {
             </h1>
 
             <p className={style.text}>
-              Ocurrió un problema al consultar el estado
-              actual de tu cuenta.
+              {needsLogin
+                ? "Iniciá sesión con la cuenta que usaste para comprar y revisá tu plan. No vuelvas a pagar."
+                : "Ocurrió un problema al consultar el estado actual de tu cuenta. No vuelvas a pagar sin revisar tu operación en Mercado Pago."}
             </p>
 
             <div className={style.actions}>
               <button
                 type="button"
                 className={style.primaryButton}
-                onClick={handleRetry}
+                onClick={needsLogin ? () => navigate("/login") : handleRetry}
               >
-                Intentar nuevamente
+                {needsLogin ? "Iniciar sesión" : "Intentar nuevamente"}
               </button>
 
               <button

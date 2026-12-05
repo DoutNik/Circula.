@@ -323,7 +323,7 @@ const App = () => {
           <Route path="/eliminar-cuenta" element={<DeleteAccount />} />
 
           {/* Pagos */}
-          <Route path="/success" element={<PaymentSuccess />} />
+          <Route path="/success" element={<PaymentSuccess onPlanUpdated={setUserData} />} />
 
           <Route path="/failure" element={<PaymentFailure />} />
 

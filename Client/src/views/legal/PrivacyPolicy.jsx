@@ -8,7 +8,7 @@ const sections = [
   ],
   [
     "Datos que tratamos",
-    "Al crear una cuenta se tratan nombre de usuario, correo, foto, ubicación y credenciales protegidas. También se tratan publicaciones, imágenes, mensajes, solicitudes de canje, reseñas, reportes, información técnica de seguridad y, si la autorizás, el token de notificaciones. Los pagos son procesados por Mercado Pago; Circula no almacena datos completos de tarjeta.",
+    "Al crear una cuenta se tratan nombre de usuario, correo, foto, ubicación y credenciales protegidas. También se tratan publicaciones, imágenes, mensajes, solicitudes de canje, reseñas, reportes, información técnica de seguridad y, si la autorizás, el token de notificaciones. Los pagos son procesados por Mercado Pago; Circula no almacena datos completos de tarjeta. Conservamos identificador, estado, importe, moneda y cuenta asociada al pago para gestionar el acceso Premium y sus devoluciones.",
   ],
   [
     "Finalidades y base de uso",
@@ -16,7 +16,7 @@ const sections = [
   ],
   [
     "Servicios que intervienen",
-    "Firebase provee autenticación y notificaciones; Cloudinary aloja imágenes; Mercado Pago procesa pagos; Render y PostgreSQL alojan la aplicación y los datos. Cada proveedor puede tratar datos conforme a sus propias políticas y bajo las configuraciones contratadas por Circula.",
+    "Firebase provee autenticación y notificaciones; Cloudinary aloja imágenes; Mercado Pago procesa pagos; Brevo envía los correos de verificación y recuperación; Cloudflare publica el sitio; Render aloja la API y Neon aloja PostgreSQL. Cada proveedor puede tratar datos conforme a sus propias políticas y bajo las configuraciones contratadas por Circula.",
   ],
   [
     "Conservación y seguridad",
