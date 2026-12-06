@@ -22,6 +22,7 @@ function setup(overrides = {}) {
       return { outcome: "premium" };
     } },
     "../utils/mercadoPagoWebhook": require("../src/utils/mercadoPagoWebhook"),
+    "../utils/premiumAccess": require("../src/utils/premiumAccess"),
     "../config/dotenv": { isProd: true },
     dotenv: { config() {} },
     mercadopago: {

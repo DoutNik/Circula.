@@ -72,8 +72,8 @@ const PayModal = ({ isOpen, onClose }) => {
             {" "}
             {isLoading ? "Preparando pago…" : "Sé Premium"}{" "}
           </button>{" "}
-          <p><strong>Pago único de $2.000 ARS</strong></p>
-          <p>Sin vencimiento programado. Sin cobros mensuales ni renovación automática.</p>
+          <p><strong>Pago único de $3.000 ARS por 6 meses</strong></p>
+          <p>Desde la aprobación del pago. Sin cobros mensuales ni renovación automática.</p>
           <p>Se activa al confirmar el pago. <a href="/#/terminos-y-condiciones">Ver condiciones y reembolsos</a>.</p>{" "}
         </div>{" "}
       </motion.div>{" "}

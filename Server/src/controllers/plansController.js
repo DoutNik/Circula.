@@ -1,5 +1,6 @@
 const { User, PremiumPayment, conn } = require("../DB_config");
 const { reconcilePremiumPayment } = require("../utils/premiumPayments");
+const { getPremiumAccess } = require("../utils/premiumAccess");
 const { verifyMercadoPagoSignature } = require("../utils/mercadoPagoWebhook");
 const config = require("../config/dotenv");
 require("dotenv").config();
@@ -7,7 +8,7 @@ const { ACCESS_TOKEN, MP_WEBHOOK_SECRET, FRONTEND_URL } = process.env;
 const { MercadoPagoConfig, Preference, Payment } = require("mercadopago");
 
 const mpClient = new MercadoPagoConfig({ accessToken: ACCESS_TOKEN });
-const PREMIUM_PRICE = 2000;
+const PREMIUM_PRICE = 3000;
 const PREMIUM_CURRENCY = "ARS";
 
 const withoutTrailingSlash = (url) => url?.replace(/\/+$/, "");
@@ -24,7 +25,7 @@ exports.createOrder = async (userId) => {
     throw new Error("Usuario no encontrado");
   }
 
-  if (user.plan === "premium") {
+  if ((await getPremiumAccess(user)).plan === "premium") {
     throw new Error("Tu cuenta ya tiene el plan Premium activo");
   }
 
@@ -38,7 +39,7 @@ exports.createOrder = async (userId) => {
     body: {
       items: [
         {
-          title: "Plan Premium Circula",
+          title: "Premium Circula por 6 meses — pago único",
           quantity: 1,
           unit_price: PREMIUM_PRICE,
           currency_id: PREMIUM_CURRENCY,
@@ -109,7 +110,7 @@ exports.webhook = async (data = {}, query = {}) => {
   }
 
   if (
-    Number(payment.transaction_amount) !== PREMIUM_PRICE ||
+    ![2000, PREMIUM_PRICE].includes(Number(payment.transaction_amount)) ||
     payment.currency_id !== PREMIUM_CURRENCY
   ) {
     throw new Error("El pago no coincide con el precio del plan Premium");

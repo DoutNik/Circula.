@@ -1,7 +1,7 @@
 const jwt = require("jsonwebtoken");
 require("dotenv").config();
 
-module.exports = (req, res, next) => {
+function createAuthorization(checkAccess) { return async (req, res, next) => {
   try {
     const jwtToken = req.header("token");
 
@@ -30,7 +30,12 @@ module.exports = (req, res, next) => {
     // El usuario autenticado queda disponible para las rutas.
     req.authUserId = userId;
 
-    next();
+    // Removing an account remains available without a guardian grant.
+    if (!(req.method === "DELETE" && req.baseUrl === "/users" && req.path === "/me")) {
+      try { await checkAccess(userId); }
+      catch (error) { return res.status(error.status || 503).json({ code: error.code, error: error.status ? error.message : "No pudimos comprobar la habilitación de tu cuenta." }); }
+    }
+    return next();
   } catch (error) {
     console.error("Error JWT:", error.message);
 
@@ -38,4 +43,6 @@ module.exports = (req, res, next) => {
       error: "No autorizado: token inválido o vencido.",
     });
   }
-};
+}; }
+module.exports = createAuthorization(userId => require("../utils/accountAccess").assertAccountAccess(userId));
+module.exports.createAuthorization = createAuthorization;

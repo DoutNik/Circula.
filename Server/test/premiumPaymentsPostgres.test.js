@@ -11,6 +11,8 @@ test("isolated Postgres: idempotent schema, simultaneous notifications, refund a
     require("../src/models/PremiumPayment")(conn);
     const { User, PremiumPayment } = conn.models;
     await PremiumPayment.sync(); await PremiumPayment.sync();
+    const { ensurePremiumSchema } = require("../src/utils/premiumAccess");
+    await ensurePremiumSchema(conn); await ensurePremiumSchema(conn);
     const name = `payment-test-${randomUUID()}`;
     const user = await User.create({ username: name, email: `${name}@example.com`, password: "test-only", ubication: "Test" });
     const paymentId = randomUUID();
@@ -23,6 +25,15 @@ test("isolated Postgres: idempotent schema, simultaneous notifications, refund a
     assert.equal(await PremiumPayment.count({ where: { userId: user.id } }), 1);
     assert.equal((await user.reload()).plan, "premium");
     status = "refunded"; await Promise.all([reconcile(), reconcile()]);
+    assert.equal((await user.reload()).plan, "notPremium");
+    const newPaymentId = randomUUID();
+    const newOffer = () => reconcilePremiumPayment({ userId: user.id, paymentId: newPaymentId, User, PremiumPayment, conn, isProd: true,
+      fetchPayment: async () => ({ id: newPaymentId, external_reference: String(user.id), status: "approved", live_mode: true,
+        transaction_amount: 3000, currency_id: "ARS", date_approved: "2020-08-31T15:00:00Z" }),
+    });
+    await Promise.all([newOffer(), newOffer()]);
+    const timed = await PremiumPayment.findByPk(newPaymentId);
+    assert.equal(timed.expiresAt.toISOString(), "2021-02-28T15:00:00.000Z");
     assert.equal((await user.reload()).plan, "notPremium");
     status = "approved";
     await assert.rejects(conn.transaction(async transaction => {

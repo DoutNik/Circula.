@@ -5,11 +5,15 @@ import VerifyEmail from "../verifyEmail/VerifyEmail";
 import { FormPage, Field, PasswordInput, PasswordChecklist, FormStatus } from "../forms/FormUI.jsx";
 import styles from "../forms/FormUI.module.css";
 import local from "./Register.module.css";
+import LegalConsent, { LEGAL_VERSION } from "../forms/LegalConsent";
+import { ageFields } from "../../utils/ageValidation";
 import { validateImageFile, validateUsername } from "./validations";
 import { fieldProps, focusFirstError, emailError, passwordError, confirmPasswordError, errorMessage } from "../../utils/formValidation.js";
 
-const empty = { username: "", email: "", password: "", repeatPassword: "", province: "", locality: "" };
+const empty = { username: "", email: "", password: "", repeatPassword: "", province: "", locality: "", termsAccepted: false, birthDate: "", guardianEmail: "" };
 const validate = (values, image) => ({
+  ...ageFields(values),
+  termsAccepted: values.termsAccepted ? "" : "Leé y aceptá los términos para crear tu cuenta.",
   username: validateUsername(values.username), email: emailError(values.email), password: passwordError(values.password),
   repeatPassword: confirmPasswordError(values.repeatPassword, values.password),
   image: image ? "" : "Agregá una foto para que otras personas puedan reconocerte.",
@@ -69,7 +73,8 @@ export default function Register({ setAuth }) {
   }, [image]);
 
   function change(event) {
-    const { name, value } = event.target;
+    const { name } = event.target;
+    const value = event.target.type === "checkbox" ? event.target.checked : event.target.value;
     const next = { ...values, [name]: value, ...(name === "province" ? { locality: "" } : {}) };
     setValues(next); setStatus("");
     const validation = validate(next, image);
@@ -126,16 +131,17 @@ export default function Register({ setAuth }) {
       stage = "account";
       const { data } = await api.post("/users/register", {
         username: values.username.trim(), email: values.email.trim().toLowerCase(), password: values.password,
+        termsAccepted: values.termsAccepted, termsVersion: LEGAL_VERSION, birthDate: values.birthDate, guardianEmail: values.guardianEmail,
         image: photo, ubication: `${values.province}, ${values.locality}`, origin: "DB",
       });
       if (!data.verificationRequired) throw new Error();
-      setVerification({ credentials: { email: data.email, password: values.password }, sent: data.verificationSent });
+      setVerification({ credentials: { email: data.email, password: values.password, termsAccepted: values.termsAccepted, termsVersion: LEGAL_VERSION }, sent: data.verificationSent });
       setValues(empty); setImage(null); setErrors({}); setTouched({}); setSubmitted(false); uploaded.current = null;
       if (fileInput.current) fileInput.current.value = "";
     } catch (error) {
       const serverErrors = error.response?.data?.fieldErrors;
       if (stage === "account" && serverErrors && typeof serverErrors === "object") {
-        const mapped = Object.fromEntries(Object.entries(serverErrors).filter(([field, message]) => ["username", "email", "password", "province", "locality", "image"].includes(field) && typeof message === "string" && message));
+        const mapped = Object.fromEntries(Object.entries(serverErrors).filter(([field, message]) => ["username", "email", "password", "province", "locality", "image", "birthDate", "guardianEmail"].includes(field) && typeof message === "string" && message));
         if (Object.keys(mapped).length) {
           setErrors((previous) => ({ ...previous, ...mapped }));
           focusFirstError(form.current, mapped);
@@ -203,6 +209,16 @@ export default function Register({ setAuth }) {
           </Field>
         </div>
       </section>
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>Edad y autorización</h2>
+        <Field id="register-birthDate" label="Fecha de nacimiento" required hint="Es privada. Si sos menor de 18 años, tu responsable debe autorizar la cuenta antes de que puedas operar." error={errors.birthDate}>
+          <input {...fieldProps("register-birthDate", errors.birthDate, true)} className={styles.control} type="date" name="birthDate" value={values.birthDate} onChange={change} onBlur={blur} disabled={locked} required />
+        </Field>
+        <Field id="register-guardianEmail" label="Correo del responsable (si sos menor de 18 años)" hint="Un correo distinto al tuyo. No se publica en tu perfil." error={errors.guardianEmail}>
+          <input {...fieldProps("register-guardianEmail", errors.guardianEmail, true)} className={styles.control} type="email" name="guardianEmail" value={values.guardianEmail} onChange={change} disabled={locked} placeholder="responsable@ejemplo.com" />
+        </Field>
+      </section>
+      <LegalConsent checked={values.termsAccepted} onChange={change} error={errors.termsAccepted} disabled={locked} />
       {status && <FormStatus kind="error">{status}</FormStatus>}
       <div className={styles.actions}><button className={styles.primary} type="submit" disabled={locked}>{busy ? "Creando tu cuenta…" : checkingImage ? "Comprobando foto…" : "Crear cuenta y verificar correo"}</button><p className={styles.help}>¿Ya tenés una cuenta? <Link className={styles.subtle} to="/login">Iniciá sesión</Link></p></div>
     </form>

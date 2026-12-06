@@ -3,6 +3,7 @@ const { transporter } = require("../config/mailer");
 const { postCreated } = require("../utils/mailObjects");
 const { Op } = require("sequelize");
 const { assertAllowedText } = require("../utils/contentModeration");
+const { getPremiumAccess } = require("../utils/premiumAccess");
 
 exports.getAllPosts = async () => {
   try {
@@ -124,7 +125,7 @@ exports.createPost = async (postData) => {
 
     const usuario = await User.findByPk(postData.UserId);
 
-    if (posteos.length >= 3 && usuario.plan != "premium") {
+    if (posteos.length >= 3 && (await getPremiumAccess(usuario)).plan !== "premium") {
       throw new Error(
         "Solo los usuarios premium pueden tener mas de tres publicacion a la vez!",
       );

@@ -19,6 +19,7 @@ const MyProfile = ({ userData, setAuth, toggleDarkMode }) => {
   const navigate = useNavigate();
 
   const [isPremium, setPremium] = useState(null);
+  const [premiumExpiresAt, setPremiumExpiresAt] = useState(null);
   const [postCount, setPostCount] = useState(0);
 
   const getPostCount = useCallback(async () => {
@@ -58,6 +59,7 @@ const MyProfile = ({ userData, setAuth, toggleDarkMode }) => {
       });
 
       setPremium(response?.data?.plan === "premium");
+      setPremiumExpiresAt(response?.data?.premiumExpiresAt || null);
     } catch (error) {
       console.error(
         "Error al obtener la información del usuario:",
@@ -156,6 +158,7 @@ const MyProfile = ({ userData, setAuth, toggleDarkMode }) => {
             </button>
           </div>
 
+          {isPremium === true && <p className={style.postLimit}>{premiumExpiresAt ? `Premium activo hasta el ${new Date(premiumExpiresAt).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", dateStyle: "long", timeStyle: "short" })} (Argentina). Sin renovación automática.` : "Premium activo sin vencimiento según las condiciones de tu acceso anterior."}</p>}
           {isPremium === false && (
             <p className={style.postLimit}>
               {postCount}/3 publicaciones usadas

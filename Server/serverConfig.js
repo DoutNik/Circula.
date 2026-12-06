@@ -8,6 +8,7 @@ const config = require("./src/config/dotenv");
 const router = require("./src/routes/routes");
 const { Chat, conn } = require("./src/DB_config");
 const { createReadinessProbe } = require("./src/utils/readiness");
+const { assertAccountAccess } = require("./src/utils/accountAccess");
 const checkDatabase = createReadinessProbe(() => conn.authenticate());
 const { generalLimiter } = require("./src/middleware/rateLimiters");
 
@@ -42,7 +43,7 @@ app.set("io", io);
 // Cada conexión de socket debe mandar el JWT (igual que las requests REST)
 // para poder identificarse. Sin esto, cualquiera podía unirse a cualquier
 // sala de chat y leer/mandar mensajes sin haber iniciado sesión.
-io.use((socket, next) => {
+io.use(async (socket, next) => {
   try {
     const token = socket.handshake.auth?.token;
     if (!token) {
@@ -50,7 +51,8 @@ io.use((socket, next) => {
     }
     const payload = jwt.verify(token, process.env.JWTSECRET);
     if (payload.emailVerified !== true) return next(new Error("Volvé a iniciar sesión para verificar tu correo."));
-    socket.userId = String(payload.user);
+    socket.userId = String(payload.user?.id ?? payload.user);
+    await assertAccountAccess(Number(payload.user?.id ?? payload.user));
     next();
   } catch (error) {
     next(new Error("Invalid token"));
@@ -58,10 +60,12 @@ io.use((socket, next) => {
 });
 
 io.on("connection", (socket) => {
+  socket.join(`user:${socket.userId}`);
   console.log("Un cliente se ha conectado");
 
 socket.on("joinRoom", async (chatId) => {
   try {
+    await assertAccountAccess(Number(socket.userId));
     const numericChatId = Number(chatId);
 
     if (!Number.isInteger(numericChatId) || numericChatId <= 0) {

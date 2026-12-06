@@ -7,6 +7,12 @@ const Footer = () => {
 
   return (
     <footer className={style.shell}>
+      <nav className={style.consumerLinks} aria-label="Derechos y atención al usuario">
+        <Link to="/atencion?tipo=withdrawal">BOTÓN DE ARREPENTIMIENTO</Link>
+        <Link to="/atencion?tipo=cancellation">BOTÓN DE BAJA DE SERVICIO</Link>
+        <Link to="/atencion?tipo=safety">Denuncias y protección de menores</Link>
+        <Link to="/autorizacion-menores">Autorización de menores</Link>
+      </nav>
       <div className={style.masthead}><div><strong>Circula</strong><p>Comunidad de canje</p></div>
       <button
         type="button"
@@ -37,10 +43,6 @@ const Footer = () => {
         <section>
           <h3>Contacto</h3>
 
-          <a href="https://www.instagram.com/" target="_blank" rel="noreferrer">
-            Instagram
-          </a>
-
           <a href="mailto:carlosklema@hotmail.com">
             Email de ayuda
           </a>
@@ -70,7 +72,7 @@ const Footer = () => {
       </div>
 
       <div className={style.bottom}>
-        <p>Circula© - Todos los derechos registrados - 2026</p>
+        <p>© 2026 Circula · Carlos Emanuel Klema</p>
       </div>
     </footer>
   );

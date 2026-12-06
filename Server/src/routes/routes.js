@@ -25,6 +25,7 @@ router.use('/chats', chatsRoutes)
 router.use('/reviews', reviewsRoutes)
 router.use('/reports', reportsRoutes)
 router.use('/blocks', blocksRoutes)
+router.use('/consumer-requests', require('./consumerRequests'))
 
 
 module.exports = router;

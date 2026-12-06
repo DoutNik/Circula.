@@ -1,6 +1,9 @@
 const {
   User,
   PremiumPayment,
+  LegalAcceptance,
+  AccountAccess,
+  GuardianDecision,
   PasswordResetToken,
   EmailVerificationCode,
   AccountDeletionToken,
@@ -24,6 +27,13 @@ const { randomUUID, randomBytes, createHash } = require("crypto");
 const { Op } = require("sequelize");
 const { buildUniqueSocialUsername } = require("../utils/socialUsername");
 const { profileFields } = require("../utils/profileFields");
+const { validateAcceptance, ensureAcceptance } = require("../utils/legalAcceptance");
+const { assertAccountAccess } = require("../utils/accountAccess");
+const { getPremiumAccess } = require("../utils/premiumAccess");
+const guardianAuthorization = require("../utils/guardianAuthorization").createGuardianAuthorization({
+  conn: sequelize, User, AccountAccess, GuardianDecision,
+  secret: process.env.JWTSECRET, sendMail: mail => transporter.sendMail(mail),
+});
 
 const adminList = (process.env.ADMIN_USERS || "")
   .split(",")
@@ -122,6 +132,7 @@ exports.getAllExisting = async () => {
 };
 
 exports.createUser = async (user) => {
+  validateAcceptance(user);
   user.email = user.email?.trim().toLowerCase();
   if (
     !user.username ||
@@ -161,7 +172,8 @@ exports.createUser = async (user) => {
       photoURL: user.image,
     });
 
-    const newUser = await User.create({
+    const newUser = await sequelize.transaction(async transaction => {
+      const created = await User.create({
       username: user.username,
       email: user.email,
       password: bcryptPassword,
@@ -170,6 +182,10 @@ exports.createUser = async (user) => {
       rol,
       origin: "local",
       firebaseUid,
+      }, { transaction });
+      await ensureAcceptance(created.id, user, LegalAcceptance, transaction);
+      await guardianAuthorization.register(created, user, transaction);
+      return created;
     });
 
     persisted = true;
@@ -200,7 +216,7 @@ exports.createUser = async (user) => {
   }
 };
 
-exports.socialRegisterOrLogin = async (idToken) => {
+exports.socialRegisterOrLogin = async (idToken, consent = {}) => {
   try {
     if (typeof idToken !== "string" || !idToken.trim()) {
       throw new Error("Falta el token de identidad de Firebase.");
@@ -235,6 +251,7 @@ exports.socialRegisterOrLogin = async (idToken) => {
     const rolCalculado = adminList.includes(email) ? "admin" : "user";
 
     if (!usuario) {
+      validateAcceptance(consent);
       const username = await buildUniqueSocialUsername(
         decodedToken.name,
         email,
@@ -258,14 +275,17 @@ exports.socialRegisterOrLogin = async (idToken) => {
       await usuario.update({ rol: rolCalculado });
     }
 
+    await ensureAcceptance(usuario.id, consent, LegalAcceptance);
+    await assertAccountAccess(usuario.id);
     const token = jwtGenerator(usuario.id);
 
     return {
-      usuario: sanitizeUser(usuario),
+      usuario: { ...sanitizeUser(usuario), ...await getPremiumAccess(usuario) },
       token,
       rol: rolCalculado,
     };
   } catch (error) {
+    if (["LEGAL_ACCEPTANCE_REQUIRED", "AGE_DETAILS_REQUIRED", "GUARDIAN_REQUIRED"].includes(error.code)) throw error;
     console.error("Error socialRegisterOrLogin:", error);
     throw new Error("Error al autenticar con red social");
   }
@@ -296,6 +316,35 @@ exports.confirmVerification = async (credentials) => {
   return verificationCode.verify(user, credentials.code);
 };
 
+async function accessIdentity(credentials) {
+  if (credentials.idToken) {
+    const decoded = await admin.auth().verifyIdToken(credentials.idToken, true);
+    if (!decoded.email_verified || !socialProviderNames[decoded.firebase?.sign_in_provider]) throw Error("Acceso social inválido.");
+    const user = await User.findOne({ where: { [Op.or]: [{ firebaseUid: decoded.uid }, { email: decoded.email?.trim().toLowerCase() }] } });
+    if (!user) throw Error("Iniciá primero el acceso con Google.");
+    return user;
+  }
+  const user = await verificationUser(credentials);
+  await emailVerification.requireVerified(user);
+  return user;
+}
+exports.accountAccessDetails = async (input) => {
+  const user = await accessIdentity(input);
+  if (input.action === "status") return { access: guardianAuthorization.view(await AccountAccess.findByPk(user.id)) };
+  await ensureAcceptance(user.id, input, LegalAcceptance);
+  if (input.action === "save") return { access: await guardianAuthorization.saveDetails(user, input) };
+  if (input.action === "send") return guardianAuthorization.sendCode(user.id, "approve");
+  throw Object.assign(Error("Acción inválida."), { status: 400 });
+};
+exports.guardianDecision = input => guardianAuthorization.decide(input);
+exports.requestGuardianRevocation = async input => {
+  const generic = { message: "Si los datos coinciden, enviaremos un código al correo del responsable." };
+  if (typeof input.requestId !== "string" || !/^[0-9a-f-]{36}$/i.test(input.requestId) || typeof input.guardianEmail !== "string") return generic;
+  const row = await AccountAccess.findOne({ where: { requestId: input.requestId, guardianEmail: input.guardianEmail.trim().toLowerCase() } });
+  if (row) await guardianAuthorization.sendCode(row.userId, "revoke");
+  return generic;
+};
+
 exports.loginUser = async (user) => {
   const { authenticateEmail } = require("../utils/emailLogin");
   const usuario = await authenticateEmail(user, {
@@ -306,6 +355,8 @@ exports.loginUser = async (user) => {
   });
 
   await emailVerification.requireVerified(usuario);
+  await ensureAcceptance(usuario.id, user, LegalAcceptance);
+  await assertAccountAccess(usuario.id);
 
   // determinar rol
   const rolCalculado = adminList.includes(usuario.email.toLowerCase()) ? "admin" : "user";
@@ -321,7 +372,7 @@ exports.loginUser = async (user) => {
     .createCustomToken(usuario.firebaseUid || usuario.id.toString());
 
   return {
-    usuario: sanitizeUser(usuario),
+    usuario: { ...sanitizeUser(usuario), ...await getPremiumAccess(usuario) },
     token,
     firebaseToken,
     rol: rolCalculado,
@@ -332,7 +383,7 @@ exports.getUserId = async (user) => {
   try {
     const userId = await User.findByPk(user);
 
-    return sanitizeUser(userId);
+    return { ...sanitizeUser(userId), ...await getPremiumAccess(userId) };
   } catch (error) {
     throw new Error("Error al iniciar sesión");
   }

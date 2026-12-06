@@ -10,6 +10,8 @@ export async function loginWithEmail(credentials, options) {
     () => api.post("/users/login", {
       email: credentials.email.trim().toLowerCase(),
       password: credentials.password,
+      termsAccepted: credentials.termsAccepted,
+      termsVersion: credentials.termsVersion,
     }),
     options,
   );

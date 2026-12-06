@@ -1,4 +1,6 @@
 .shell { margin-top: 32px; padding: 24px max(20px, calc((100% - var(--content-width)) / 2)); background: var(--forest); color: var(--on-forest); }
+.consumerLinks { display: flex; flex-wrap: wrap; gap: 12px; padding-bottom: 20px; }
+.consumerLinks a { color: var(--on-forest); border: 1px solid #829989; padding: 10px 14px; border-radius: 10px; font-size: .8rem; text-decoration: underline; }
 .masthead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .masthead strong { color: var(--lime); font: italic 500 2.25rem/1 var(--display-font); letter-spacing: -.06em; }
 .masthead p { color: #d5dfcb; font-size: .82rem; margin: 4px 0 0; }

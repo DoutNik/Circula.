@@ -1,6 +1,15 @@
-# Lanzamiento de Circula — 5 de diciembre de 2026
+# Lanzamiento de Circula — 6 de diciembre de 2026
 
 Estado: preparación técnica en curso. Este documento NO certifica que producción esté lista ni que soporte 1.000 usuarios diarios.
+
+## Verificación de Render — 6 de diciembre
+
+- Publicado `ad24561a348001570985818fde9016b9c9e3a417` mediante despliegue específico. Panel: `Deploy succeeded | Live`, duración 42,5 s; registro `Database ready`.
+- Guardado Health Check Path `/ready` en el panel.
+- Comprobación HTTP posterior: `/health` 200 en 589 ms con la revisión correcta; `/ready` 200 en 611 ms; `/posts` 200 en 303 ms. Es una comprobación funcional en caliente, no una prueba de carga.
+- Sigue en Free; no se contrató infraestructura ni se resolvió la suspensión por inactividad.
+- La autorización de menores, atención al consumidor y nueva oferta de seis meses están en la siguiente revisión local. No están incluidas en `ad24561`. Publicar backend y frontend coordinados; Cloudflare requiere iniciar sesión.
+- Pruebas de esta revisión: 61/61 backend contra rama aislada Neon, 11/11 frontend y compilación Vite exitosa. No se hicieron cargos, reembolsos reales ni envíos reales al responsable.
 
 ## Direcciones y versión
 
@@ -13,7 +22,7 @@ Estado: preparación técnica en curso. Este documento NO certifica que producci
 
 ## 1. Premium: implementación y prueba de aceptación
 
-El código mantiene la oferta existente: pago único de $2.000 ARS, sin renovación y sin vencimiento programado. Beneficios comprobables en código: más de tres publicaciones y consultar intereses recibidos. Se retiraron promesas de prioridad en búsquedas de la pantalla de éxito.
+La siguiente revisión cambia la oferta a pago único de $3.000 ARS por seis meses calendario desde la aprobación, sin renovación automática. El servidor comprueba vigencia al consultar perfil, publicar y comprar. Las compras anteriores de $2.000 ARS mantienen el acceso sin vencimiento ofrecido. Beneficios: más de tres publicaciones y consultar intereses recibidos. Producción `ad24561` todavía usa la oferta anterior hasta publicar la revisión nueva.
 
 El webhook valida firma y consulta Mercado Pago; registra cada pago en `PremiumPayments`. La actualización del registro y del plan ocurre dentro de una transacción con bloqueo de la cuenta. Repetir una notificación no duplica registros. Se consulta de nuevo el estado dentro del bloqueo para evitar respuestas antiguas concurrentes. No se guardan tarjetas ni el payload completo del comprador.
 

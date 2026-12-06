@@ -4,6 +4,7 @@ import { loginWithEmail } from "../../api/emailLogin.js";
 import { Field, FormStatus } from "../forms/FormUI.jsx";
 import { errorMessage, fieldProps, focusFirstError } from "../../utils/formValidation.js";
 import styles from "./VerifyEmail.module.css";
+import AccountAccessGate from "../forms/AccountAccessGate";
 
 const validateCode = (value) => /^\d{6}$/.test(value) ? "" : "Ingresá los 6 dígitos del código que recibiste por correo.";
 
@@ -12,6 +13,7 @@ export default function VerifyEmail({ credentials, sent = false, onClose, onVeri
   const form = useRef(null);
   const codeInput = useRef(null);
   const requestInFlight = useRef(false);
+  const [accessNeeded, setAccessNeeded] = useState(false);
   const [hasSent, setHasSent] = useState(sent);
   const [code, setCode] = useState("");
   const [touched, setTouched] = useState(false);
@@ -42,7 +44,11 @@ export default function VerifyEmail({ credentials, sent = false, onClose, onVeri
     try {
       const usuario = await loginWithEmail(credentials);
       onVerified(usuario);
-    } catch {
+    } catch (error) {
+      if (["AGE_DETAILS_REQUIRED", "GUARDIAN_REQUIRED"].includes(error.response?.data?.code)) {
+        setAccessNeeded(true);
+        return;
+      }
       // The code has already been consumed. Retry only sign-in, never the OTP.
       setAccessError("Tu correo ya está confirmado, pero no pudimos iniciar sesión. Reintentá el acceso; no necesitás otro código.");
     }
@@ -92,6 +98,7 @@ export default function VerifyEmail({ credentials, sent = false, onClose, onVeri
     } finally { requestInFlight.current = false; setBusy(false); setAction(""); }
   }
 
+  if (accessNeeded) return <AccountAccessGate credentials={credentials} onClose={onClose} onReady={async () => onVerified(await loginWithEmail(credentials))} />;
   return <dialog ref={dialog} className={styles.dialog} aria-labelledby="verify-title" aria-describedby="verify-description" aria-busy={busy} onCancel={(event) => { event.preventDefault(); if (!requestInFlight.current) onClose(); }}>
     <button type="button" className={styles.close} aria-label="Cerrar verificación" disabled={busy} onClick={onClose}>×</button>
     <div className={styles.symbol} aria-hidden="true">{verified ? "✓" : "@"}</div>

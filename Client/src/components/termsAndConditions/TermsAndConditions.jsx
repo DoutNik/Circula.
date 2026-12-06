@@ -6,7 +6,7 @@ const sections = [
     title: "1. Identificación y objeto",
     paragraphs: [
       "Circula es una plataforma digital destinada a facilitar el intercambio de productos entre usuarios, sin que el dinero sea el medio principal de la operación. Su finalidad es conectar personas interesadas en intercambiar bienes que poseen por otros que desean obtener.",
-      "La plataforma es administrada por una persona física. Los datos completos de identificación del titular, domicilio legal y canal oficial de contacto deberán incorporarse antes de la publicación definitiva de este documento.",
+      "El titular y responsable de Circula es Carlos Emanuel Klema, con domicilio en Pasaje Sorrentino 81, Villa Carlos Paz, Córdoba, Argentina. El canal de soporte, consultas sobre pagos, privacidad y denuncias es carlosklema@hotmail.com.",
       "Estos Términos y Condiciones regulan el acceso y la utilización de Circula, la creación de cuentas, la publicación de productos, la generación de coincidencias o matches, la comunicación entre usuarios y la contratación de funcionalidades Premium.",
       "Al registrarse o utilizar Circula, el usuario declara haber leído y comprendido estas condiciones. Cuando la legislación exija un consentimiento específico, este deberá recabarse de manera expresa y separada."
     ]
@@ -38,7 +38,7 @@ const sections = [
     title: "4. Registro y cuenta de usuario",
     paragraphs: [
       "Para utilizar las funcionalidades que requieren autenticación, el usuario deberá crear una cuenta y proporcionar información veraz, actualizada y suficiente para el funcionamiento del servicio.",
-      "Circula puede permitir el acceso mediante servicios de autenticación de terceros, como Google o Facebook, según las opciones habilitadas en cada momento.",
+      "Circula permite registrarse con correo y contraseña, verificando el correo mediante un código, o acceder con una cuenta de Google con correo verificado.",
       "El usuario es responsable de mantener la confidencialidad de sus credenciales y de comunicar cualquier uso no autorizado de su cuenta. No deberá compartir sus credenciales ni utilizar la cuenta de otra persona sin autorización.",
       "Cada usuario deberá utilizar la Plataforma de buena fe y no podrá crear cuentas con fines fraudulentos, suplantar identidades ni proporcionar deliberadamente información engañosa.",
       "El Titular podrá adoptar medidas razonables para proteger las cuentas, prevenir abusos y preservar la seguridad de la comunidad."
@@ -48,8 +48,8 @@ const sections = [
     title: "5. Edad y participación de menores",
     paragraphs: [
       "Circula está inicialmente orientada al uso en Argentina. La participación de menores de edad deberá ajustarse a las normas sobre capacidad progresiva, representación legal, protección de niñas, niños y adolescentes y tratamiento de sus datos personales.",
-      "La política definitiva de edad queda pendiente de validación jurídica. Hasta que se establezcan e implementen mecanismos adecuados, no deberá interpretarse este documento como una autorización irrestricta para que cualquier menor se registre o realice canjes.",
-      "Cuando se permita la participación de menores, podrán exigirse las autorizaciones correspondientes de sus representantes legales, según la edad, la naturaleza del acto y la legislación aplicable. Los representantes deberán supervisar las operaciones cuando corresponda.",
+      "El catálogo es público. Para operar con una cuenta se solicita una fecha de nacimiento privada. Las cuentas de personas menores de 18 años requieren autorización de quien ejerza responsabilidad parental o tutela, mediante un código enviado a un correo distinto al de la cuenta y una declaración expresa de esa persona.",
+      "El responsable debe supervisar publicaciones, conversaciones, canjes y pagos, y acompañar las entregas. La autorización puede revocarse desde Autorización de menores; la revocación bloquea nuevas operaciones y desconecta el chat. No anula por sí misma operaciones anteriores ni reemplaza las autorizaciones específicas que correspondan según la edad y la naturaleza de cada acto. La confirmación del correo no acredita documentalmente identidad, mayoría de edad o vínculo. Ante dudas o datos incorrectos, contactá a soporte.",
       "No se permitirá utilizar Circula para contactar, engañar, explotar, acosar o poner en riesgo a menores. El Titular podrá retirar contenido o restringir cuentas cuando existan motivos razonables de protección."
     ]
   },
@@ -138,7 +138,7 @@ const sections = [
   {
     title: "12. Acceso Premium",
     paragraphs: [
-      "La oferta actual de Premium cuesta $2.000 ARS en un único pago mediante Mercado Pago, sin vencimiento programado ni renovaciones automáticas. Habilita las siguientes funcionalidades:"
+      "La oferta actual de Premium cuesta $3.000 ARS en un único pago mediante Mercado Pago y dura seis meses calendario desde la aprobación del pago, sin renovación automática. Si el mes de vencimiento no tiene el mismo día, vence el último día de ese mes. Las compras anteriores de $2.000 ARS conservan el acceso sin vencimiento que se ofreció al comprarlas. Habilita las siguientes funcionalidades:"
     ],
     bullets: [
       ["a.", " Consultar quién manifestó interés en los productos del usuario y qué producto ofrece a cambio, según las funcionalidades disponibles en la Plataforma."],
@@ -155,7 +155,7 @@ const sections = [
     paragraphs: [
       "Los pagos de Premium se procesan mediante Mercado Pago y están sujetos a las condiciones del medio de pago y a las condiciones informadas durante la contratación.",
       "No hay cobros mensuales ni renovaciones que debas cancelar. El acceso se habilita cuando Circula confirma el pago aprobado con Mercado Pago; la fecha en que Mercado Pago liquida el dinero al vendedor no determina la activación.",
-      "Para consultar un pago o solicitar un reintegro escribí a carlosklema@hotmail.com con el identificador de la operación. No envíes datos de tarjeta ni contraseñas. También podés usar los mecanismos de ayuda de Mercado Pago.",
+      "Podés registrar una solicitud desde los enlaces BOTÓN DE ARREPENTIMIENTO o BOTÓN DE BAJA DE SERVICIO, sin iniciar sesión. Recibirás un número de comprobante. La solicitud no equivale a una devolución o baja ya ejecutada. También podés escribir a carlosklema@hotmail.com. No envíes datos de tarjeta ni contraseñas. Se respetan los derechos y plazos aplicables a la contratación a distancia.",
       "Un reembolso total o un contracargo retira el acceso asociado a ese pago. Un reembolso parcial conserva ese acceso. Si existe otra compra válida o un acceso otorgado por administración, se evaluará su vigencia de forma independiente. Estas reglas no limitan los derechos que correspondan por la legislación aplicable.",
       "El tratamiento de cobros duplicados, pagos no autorizados, errores de facturación o interrupciones de las funcionalidades Premium deberá realizarse conforme a la normativa aplicable y a las circunstancias del caso."
     ]
@@ -164,7 +164,7 @@ const sections = [
     title: "14. Suspensión, baja y eliminación de cuentas",
     paragraphs: [
       "El usuario podrá dejar de utilizar Circula y solicitar la eliminación de su cuenta por el procedimiento que la Plataforma habilite.",
-      "La intención operativa actual es que la eliminación de una cuenta también elimine el perfil y las publicaciones asociadas. La implementación técnica y los plazos de eliminación deberán confirmarse antes de publicar este documento.",
+      "Podés eliminar tu cuenta desde el perfil o solicitar un enlace de eliminación desde la página pública de eliminación de cuenta. Al confirmar, se eliminan de la base operativa el perfil, las publicaciones y los mensajes y canjes asociados. Esta acción es irreversible. Los registros mínimos de pagos y solicitudes de atención se gestionan por separado según su finalidad y las obligaciones aplicables.",
       "La eliminación de la cuenta no implica necesariamente que toda información relacionada desaparezca de forma inmediata de copias de seguridad, registros técnicos, sistemas de terceros o conversaciones de otros usuarios. La retención y eliminación de esos datos deberán ajustarse a la Política de Privacidad y a las obligaciones legales aplicables.",
       "El Titular podrá suspender o desactivar cuentas ante incumplimientos de estos términos o riesgos relevantes para la comunidad. Cuando corresponda, se aplicarán los criterios de información y revisión indicados en la sección de moderación.",
       "La baja de la cuenta no extingue obligaciones legítimamente pendientes ni impide conservar información cuando exista una obligación legal o una necesidad legítima admitida por la normativa aplicable."
@@ -225,9 +225,9 @@ const sections = [
   {
     title: "21. Contacto",
     paragraphs: [
-      "Para consultas, solicitudes relacionadas con la cuenta, reportes de publicaciones o cuestiones vinculadas con estos términos, el usuario podrá utilizar el canal oficial que el Titular habilite."
+      "Para consultas, solicitudes relacionadas con la cuenta, reportes de publicaciones o cuestiones vinculadas con estos términos, escribí a carlosklema@hotmail.com. La atención de pagos y denuncias está a cargo del titular."
     ],
-    notice: "Datos del titular y contacto oficial: pendientes de completar antes de la publicación definitiva."
+    notice: "Responsable: Carlos Emanuel Klema. Domicilio: Pasaje Sorrentino 81, Villa Carlos Paz, Córdoba, Argentina. Correo: carlosklema@hotmail.com."
   }
 ];
 
@@ -267,7 +267,7 @@ export default function TermsAndConditions() {
           <p className={styles.subtitle}>
             Reglas de acceso y utilización de la plataforma Circula.
           </p>
-          <p className={styles.version}>Versión preliminar · 17 de octubre de 2026</p>
+          <p className={styles.version}>Versión en revisión · 5 de diciembre de 2026</p>
         </header>
 
         <aside className={styles.disclaimer} role="note">
@@ -275,7 +275,7 @@ export default function TermsAndConditions() {
           <p>
             Este texto es una versión de trabajo basada en las funcionalidades
             actualmente informadas. Antes de publicarlo como documento definitivo,
-            deben completarse los datos del titular y revisarse los puntos pendientes
+            deben revisarse la política de edad y los puntos pendientes
             con asesoramiento jurídico argentino.
           </p>
         </aside>
@@ -304,7 +304,7 @@ export default function TermsAndConditions() {
 
         <footer className={styles.footer}>
           <p>
-            Circula · Términos y Condiciones · Versión preliminar del 17/10/2026
+            Circula · Términos y Condiciones · Versión en revisión del 05/12/2026
           </p>
         </footer>
       </article>

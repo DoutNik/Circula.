@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, Routes, Route } from "react-router-dom";
+import { Navigate, Routes, Route, Link } from "react-router-dom";
 import { getToken, onMessage, getSupportedMessaging } from "./firebase";
 
 import api from "./api/api";
@@ -28,6 +28,9 @@ import Nosotros from "./components/sobreNosotros/sobreNosotros";
 import TerminosCondiciones from "./components/termsAndConditions/TermsAndConditions";
 import PrivacyPolicy from "./views/legal/PrivacyPolicy";
 import DeleteAccount from "./views/deleteAccount/DeleteAccount";
+import ConsumerRequest from "./views/legal/ConsumerRequest";
+import ConsumerInbox from "./views/legal/ConsumerInbox";
+import GuardianAuthorization from "./views/legal/GuardianAuthorization";
 
 import "./App.css";
 
@@ -201,6 +204,11 @@ const App = () => {
       />
 
       <div className="appContent">
+        <nav aria-label="Atención al consumidor" style={{ display: "flex", flexWrap: "wrap", gap: "8px 16px", padding: "8px 16px", fontSize: ".75rem" }}>
+          <Link to="/atencion?tipo=withdrawal">BOTÓN DE ARREPENTIMIENTO</Link>
+          <Link to="/atencion?tipo=cancellation">BOTÓN DE BAJA DE SERVICIO</Link>
+          {userData?.rol === "admin" && <Link to="/atencion/solicitudes">Solicitudes de atención</Link>}
+        </nav>
         <Routes>
           {/* Público */}
           <Route path="/" element={<Home />} />
@@ -321,6 +329,9 @@ const App = () => {
           />
           <Route path="/privacidad" element={<PrivacyPolicy />} />
           <Route path="/eliminar-cuenta" element={<DeleteAccount />} />
+          <Route path="/atencion" element={<ConsumerRequest />} />
+          <Route path="/autorizacion-menores" element={<GuardianAuthorization />} />
+          <Route path="/atencion/solicitudes" element={<AdminRoute userData={userData}><ConsumerInbox /></AdminRoute>} />
 
           {/* Pagos */}
           <Route path="/success" element={<PaymentSuccess onPlanUpdated={setUserData} />} />

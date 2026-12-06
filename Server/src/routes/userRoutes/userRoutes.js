@@ -6,6 +6,7 @@ const authorization = require("../../middleware/authorization");
 const isAdmin = require("../../middleware/isAdmin");
 const isSelfOrAdmin = require("../../middleware/isSelfOrAdmin");
 const { authLimiter } = require("../../middleware/rateLimiters");
+const guardianLimiter = require("express-rate-limit").rateLimit({ windowMs: 15 * 60 * 1000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "Demasiados intentos. Esperá unos minutos antes de continuar." } });
 
 // Solo administradores pueden listar todos los usuarios
 router.get("/allUsers", authorization, isAdmin, async (req, res) => {
@@ -51,6 +52,7 @@ router.post("/login", authLimiter, validInfo, async (req, res) => {
     const response = await userController.loginUser(user);
     return res.status(200).json(response);
   } catch (error) {
+    if (["LEGAL_ACCEPTANCE_REQUIRED", "AGE_DETAILS_REQUIRED", "GUARDIAN_REQUIRED"].includes(error.code)) return res.status(428).json({ code: error.code, error: error.message });
     return error.code === "EMAIL_NOT_VERIFIED"
       ? res.status(403).json({ code: error.code, error: error.message })
       : res.status(400).json(error.message);
@@ -77,11 +79,27 @@ router.get("/verify", authorization, async (req, res) => {
 
 router.post("/social-login", authLimiter, async (req, res) => {
   try {
-    const response = await userController.socialRegisterOrLogin(req.body.idToken);
+    const response = await userController.socialRegisterOrLogin(req.body.idToken, req.body);
     return res.status(200).json(response);
   } catch (error) {
-    return res.status(401).json({ error: error.message });
+    return res.status(error.status || 401).json({ code: error.code, error: error.message });
   }
+});
+
+router.post("/access-details", guardianLimiter, async (req, res) => {
+  try { return res.json(await userController.accountAccessDetails(req.body || {})); }
+  catch (error) { return res.status(error.status || 400).json({ code: error.code, error: error.message }); }
+});
+router.post("/guardian-decision", guardianLimiter, async (req, res) => {
+  try {
+    const result = await userController.guardianDecision(req.body || {});
+    if (result.status === "revoked") req.app.get("io")?.in(`user:${result.userId}`).disconnectSockets(true);
+    return res.json({ status: result.status });
+  } catch (error) { return res.status(error.status || 400).json({ error: error.message }); }
+});
+router.post("/guardian-revocation-code", guardianLimiter, async (req, res) => {
+  try { return res.json(await userController.requestGuardianRevocation(req.body || {})); }
+  catch (error) { return res.status(error.status || 503).json({ error: error.status === 429 ? error.message : "No pudimos enviar el código. Reintentá o contactá a soporte." }); }
 });
 
 router.get("/userId", authorization, async (req, res) => {

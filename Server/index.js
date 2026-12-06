@@ -10,6 +10,7 @@ const ensureSchema = async () => {
     : { conn, User };
   try {
     await schema.conn.sync({ force: false });
+    await require("./src/utils/premiumAccess").ensurePremiumSchema(schema.conn);
 
     // El proyecto no ejecutaba migraciones al desplegar. Esta migración mínima e
     // idempotente evita romper instalaciones existentes al añadir FCM; las tablas

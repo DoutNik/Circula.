@@ -9,14 +9,16 @@ import VerifyEmail from "../../components/verifyEmail/VerifyEmail";
 import { FormPage, Field, PasswordInput, FormStatus } from "../../components/forms/FormUI.jsx";
 import styles from "../../components/forms/FormUI.module.css";
 import local from "./Login.module.css";
+import AccountAccessGate from "../../components/forms/AccountAccessGate";
+import LegalConsent, { LEGAL_VERSION } from "../../components/forms/LegalConsent";
 import { emailError, fieldProps, focusFirstError, errorMessage } from "../../utils/formValidation.js";
 
-const validate = (values) => ({ email: emailError(values.email), password: values.password ? "" : "Ingresá tu contraseña." });
+const validate = (values) => ({ termsAccepted: values.termsAccepted ? "" : "Leé y aceptá los términos para continuar.", email: emailError(values.email), password: values.password ? "" : "Ingresá tu contraseña." });
 
 export default function Login({ setAuth }) {
   const navigate = useNavigate();
   const form = useRef(null);
-  const [values, setValues] = useState({ email: "", password: "" });
+  const [values, setValues] = useState({ email: "", password: "", termsAccepted: false, termsVersion: LEGAL_VERSION });
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
@@ -24,9 +26,11 @@ export default function Login({ setAuth }) {
   const [busy, setBusy] = useState("");
   const [waitingForServer, setWaitingForServer] = useState(false);
   const [status, setStatus] = useState("");
+  const [accessCredentials, setAccessCredentials] = useState(null);
 
   function change(event) {
-    const { name, value } = event.target;
+    const { name } = event.target;
+    const value = event.target.type === "checkbox" ? event.target.checked : event.target.value;
     const next = { ...values, [name]: value };
     setValues(next); setStatus("");
     setErrors((previous) => ({ ...previous, [name]: touched[name] || submitted ? validate(next)[name] : "" }));
@@ -38,11 +42,15 @@ export default function Login({ setAuth }) {
   }
   function validForm() {
     const invalid = validate(values); setErrors(invalid); setSubmitted(true);
-    if (Object.values(invalid).some(Boolean)) { focusFirstError(form.current, invalid); return false; }
+    if (Object.values(invalid).some(Boolean)) {
+      if (!invalid.email && !invalid.password && invalid.termsAccepted) document.getElementById("login-legal")?.focus();
+      else focusFirstError(form.current, invalid);
+      return false;
+    }
     return true;
   }
   function enter(usuario) {
-    setVerificationNeeded(false); setValues({ email: "", password: "" });
+    setAccessCredentials(null); setVerificationNeeded(false); setValues({ email: "", password: "" });
     setAuth(true, usuario); navigate("/profile", { replace: true });
   }
   async function submit(event) {
@@ -51,6 +59,7 @@ export default function Login({ setAuth }) {
     setBusy("email"); setStatus("");
     try { enter(await loginWithEmail(values, { onWaiting: () => setWaitingForServer(true) })); }
     catch (error) {
+      if (["AGE_DETAILS_REQUIRED", "GUARDIAN_REQUIRED"].includes(error.response?.data?.code)) { setAccessCredentials({ ...values }); return; }
       if (error.response?.data?.code === "EMAIL_NOT_VERIFIED") { setVerificationNeeded(true); return; }
       const message = error.response?.status === 503 ? serverUnavailableMessage : errorMessage(error, "No pudimos iniciar sesión. Revisá tu conexión y volvé a intentarlo.");
       const field = /contraseña.*incorrect|ingresá tu contraseña/i.test(message) ? "password" : /no hay una cuenta|correo.*válido/i.test(message) ? "email" : null;
@@ -63,22 +72,30 @@ export default function Login({ setAuth }) {
   }
   async function googleLogin() {
     if (busy) return;
+    if (!values.termsAccepted) { setErrors(previous => ({ ...previous, termsAccepted: "Leé y aceptá los términos antes de continuar con Google." })); document.getElementById("login-legal")?.focus(); return; }
     setBusy("google"); setStatus(""); setErrors({});
+    let idToken;
     try {
       const result = await signInWithPopup(auth, new GoogleAuthProvider());
-      const idToken = await result.user.getIdToken();
-      const { data } = await retryLogin(() => api.post("/users/social-login", { idToken }), { onWaiting: () => setWaitingForServer(true) });
+      idToken = await result.user.getIdToken();
+      const { data } = await retryLogin(() => api.post("/users/social-login", { idToken, termsAccepted: values.termsAccepted, termsVersion: LEGAL_VERSION }), { onWaiting: () => setWaitingForServer(true) });
       if (!data.token || !data.usuario) throw new Error();
       localStorage.setItem("token", data.token); enter(data.usuario);
     } catch (error) {
+      if (["AGE_DETAILS_REQUIRED", "GUARDIAN_REQUIRED"].includes(error.response?.data?.code)) { setAccessCredentials({ idToken, termsAccepted: values.termsAccepted, termsVersion: LEGAL_VERSION }); return; }
       if (error.code === "auth/popup-closed-by-user" || error.code === "auth/cancelled-popup-request") return;
       setStatus(error.code === "auth/account-exists-with-different-credential" ? "Ese correo ya tiene una cuenta con otro método de acceso. Ingresá con el método que usaste al registrarte." : error.code === "auth/popup-blocked" ? "El navegador bloqueó la ventana de Google. Permití las ventanas emergentes para Circula y volvé a intentarlo." : error.response?.status === 503 ? serverUnavailableMessage : "No pudimos conectar con Google. Revisá tu conexión e intentá otra vez.");
     } finally { setBusy(""); setWaitingForServer(false); }
   }
 
   return <FormPage eyebrow="QUÉ BUENO VERTE" title="Iniciá sesión" description="Entrá a tu cuenta para publicar, conversar y encontrar tu próximo canje.">
-    {verificationNeeded && <VerifyEmail credentials={{ email: values.email.trim(), password: values.password }} onClose={() => setVerificationNeeded(false)} onVerified={enter} />}
+    {accessCredentials && <AccountAccessGate credentials={accessCredentials} onClose={() => setAccessCredentials(null)} onReady={async () => {
+      if (accessCredentials.idToken) { const { data } = await api.post("/users/social-login", accessCredentials); localStorage.setItem("token", data.token); enter(data.usuario); }
+      else enter(await loginWithEmail(accessCredentials));
+    }} />}
+    {verificationNeeded && <VerifyEmail credentials={{ ...values, email: values.email.trim() }} onClose={() => setVerificationNeeded(false)} onVerified={enter} />}
     <button className={`${styles.secondary} ${local.google}`} type="button" onClick={googleLogin} disabled={Boolean(busy)}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1a6 6 0 0 1-5.7-4.2H3v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.3 13.9a6 6 0 0 1 0-3.8V7.5H3a10 10 0 0 0 0 9l3.3-2.6Z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A9.6 9.6 0 0 0 12 2a10 10 0 0 0-9 5.5l3.3 2.6A6 6 0 0 1 12 5.9Z"/></svg>{busy === "google" ? "Conectando con Google…" : "Continuar con Google"}</button>
+    <LegalConsent id="login-legal" checked={Boolean(values.termsAccepted)} onChange={change} error={errors.termsAccepted} disabled={Boolean(busy)} />
     <div className={local.divider}><span>o usá tu correo</span></div>
     <form ref={form} onSubmit={submit} noValidate aria-busy={Boolean(busy)}>
       <Field id="login-email" label="Correo electrónico" required error={errors.email}>

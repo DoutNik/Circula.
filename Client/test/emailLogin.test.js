@@ -38,12 +38,12 @@ after(() => {
   if (originalStorage) Object.defineProperty(globalThis, "localStorage", originalStorage);
   else delete globalThis.localStorage;
 });
-const credentials = { email: "  PRUEBA@example.com  ", password: "test-password" };
+const credentials = { email: "  PRUEBA@example.com  ", password: "test-password", termsAccepted: true, termsVersion: "2026-12-05" };
 
 test("establishes Firebase before saving the API token and returns the profile", async () => {
   assert.deepEqual(await loginWithEmail(credentials), response.usuario);
   assert.deepEqual(calls, [
-    ["login", "/users/login", { email: "prueba@example.com", password: "test-password" }],
+    ["login", "/users/login", { email: "prueba@example.com", password: "test-password", termsAccepted: true, termsVersion: "2026-12-05" }],
     ["firebase", "test-firebase-token"],
     ["save", "token", "test-api-token"],
   ]);

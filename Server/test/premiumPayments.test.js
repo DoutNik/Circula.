@@ -47,3 +47,17 @@ test("wrong identity, amount, currency or test payment cannot mutate the ledger"
     assert.equal(s.records.length, 0); assert.equal(s.user.plan, "notPremium");
   }
 });
+
+test("new six-month purchases retain the original deadline on replay and stop granting when expired", async () => {
+  const s = setup();
+  const changes = { transaction_amount: 3000, date_approved: "2020-08-31T15:00:00Z" };
+  await s.reconcile(changes);
+  assert.equal(s.records[0].expiresAt.toISOString(), "2021-02-28T15:00:00.000Z");
+  assert.equal(s.user.plan, "notPremium");
+  await s.reconcile({ ...changes, date_approved: "2030-01-01T00:00:00Z" });
+  assert.equal(s.records[0].expiresAt.toISOString(), "2021-02-28T15:00:00.000Z");
+  assert.equal(s.user.plan, "notPremium");
+  const fresh = setup();
+  await assert.rejects(fresh.reconcile({ transaction_amount: 3000 }));
+  assert.equal(fresh.records.length, 0);
+});
