@@ -17,7 +17,8 @@ const validate = (values, image) => ({
   username: validateUsername(values.username), email: emailError(values.email), password: passwordError(values.password),
   repeatPassword: confirmPasswordError(values.repeatPassword, values.password),
   image: image ? "" : "Agregá una foto para que otras personas puedan reconocerte.",
-  province: values.province ? "" : "Elegí tu provincia.", locality: values.locality ? "" : "Elegí tu localidad.",
+  province: values.province.trim().length >= 2 && values.province.trim().length <= 80 ? "" : "Ingresá tu provincia (entre 2 y 80 caracteres).",
+  locality: values.locality.trim().length >= 2 && values.locality.trim().length <= 100 ? "" : "Ingresá tu localidad (entre 2 y 100 caracteres).",
 });
 
 export default function Register({ setAuth }) {
@@ -42,8 +43,6 @@ export default function Register({ setAuth }) {
   const [localityLoading, setLocalityLoading] = useState(false);
   const [provinceFailure, setProvinceFailure] = useState(false);
   const [localityFailure, setLocalityFailure] = useState(false);
-  const [provinceRetry, setProvinceRetry] = useState(0);
-  const [localityRetry, setLocalityRetry] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -54,8 +53,9 @@ export default function Register({ setAuth }) {
       .catch(() => { if (!controller.signal.aborted) setProvinceFailure(true); })
       .finally(() => { if (!controller.signal.aborted) setProvinceLoading(false); });
     return () => controller.abort();
-  }, [provinceRetry]);
+  }, []);
   useEffect(() => {
+    if (provinceFailure) { setLocalities([]); setLocalityLoading(false); return; }
     if (!values.province) { setLocalities([]); setLocalityLoading(false); setLocalityFailure(false); return; }
     const controller = new AbortController();
     setLocalityLoading(true); setLocalityFailure(false); setLocalities([]);
@@ -65,7 +65,7 @@ export default function Register({ setAuth }) {
       .catch(() => { if (!controller.signal.aborted) setLocalityFailure(true); })
       .finally(() => { if (!controller.signal.aborted) setLocalityLoading(false); });
     return () => controller.abort();
-  }, [values.province, localityRetry]);
+  }, [values.province, provinceFailure]);
   useEffect(() => {
     if (!image) { setPreview(""); return; }
     const url = URL.createObjectURL(image); setPreview(url);
@@ -132,7 +132,7 @@ export default function Register({ setAuth }) {
       const { data } = await api.post("/users/register", {
         username: values.username.trim(), email: values.email.trim().toLowerCase(), password: values.password,
         termsAccepted: values.termsAccepted, termsVersion: LEGAL_VERSION, birthDate: values.birthDate, guardianEmail: values.guardianEmail,
-        image: photo, ubication: `${values.province}, ${values.locality}`, origin: "DB",
+        image: photo, ubication: `${values.province.trim()}, ${values.locality.trim()}`, origin: "DB",
       });
       if (!data.verificationRequired) throw new Error();
       setVerification({ credentials: { email: data.email, password: values.password, termsAccepted: values.termsAccepted, termsVersion: LEGAL_VERSION }, sent: data.verificationSent });
@@ -194,18 +194,18 @@ export default function Register({ setAuth }) {
         </Field>
         <div className={styles.grid}>
           <Field id="register-province" label="Provincia" required error={errors.province}>
-            <select {...fieldProps("register-province", errors.province)} className={styles.control} name="province" value={values.province} onChange={change} onBlur={blur} disabled={locked || provinceLoading} required>
+            {provinceFailure ? <input {...fieldProps("register-province", errors.province)} className={styles.control} name="province" value={values.province} onChange={change} onBlur={blur} disabled={locked} maxLength={80} autoComplete="address-level1" placeholder="Por ejemplo, Córdoba" required /> : <select {...fieldProps("register-province", errors.province)} className={styles.control} name="province" value={values.province} onChange={change} onBlur={blur} disabled={locked || provinceLoading} required>
               <option value="">{provinceLoading ? "Cargando provincias…" : "Elegí tu provincia"}</option>
               {[...provinces].sort((a, b) => a.nombre.localeCompare(b.nombre)).map((province) => <option key={province.id} value={province.nombre}>{province.nombre}</option>)}
-            </select>
-            {provinceFailure && <div className={local.loadError} role="alert">No pudimos cargar las provincias. <button type="button" className={styles.subtle} onClick={() => setProvinceRetry((n) => n + 1)}>Reintentar</button></div>}
+            </select>}
+            {provinceFailure && <p className={styles.help} role="status">La lista no está disponible. Escribí tu provincia y localidad para continuar.</p>}
           </Field>
           <Field id="register-locality" label="Localidad" required hint="Mostramos tu localidad, nunca tu dirección exacta." error={errors.locality}>
-            <select {...fieldProps("register-locality", errors.locality, true)} className={styles.control} name="locality" value={values.locality} onChange={change} onBlur={blur} disabled={locked || !values.province || localityLoading} required>
+            {provinceFailure || localityFailure ? <input {...fieldProps("register-locality", errors.locality, true)} className={styles.control} name="locality" value={values.locality} onChange={change} onBlur={blur} disabled={locked || !values.province.trim()} maxLength={100} autoComplete="address-level2" placeholder="Por ejemplo, Villa Carlos Paz" required /> : <select {...fieldProps("register-locality", errors.locality, true)} className={styles.control} name="locality" value={values.locality} onChange={change} onBlur={blur} disabled={locked || !values.province || localityLoading} required>
               <option value="">{localityLoading ? "Cargando localidades…" : !values.province ? "Primero elegí una provincia" : "Elegí tu localidad"}</option>
               {[...localities].sort((a, b) => a.nombre.localeCompare(b.nombre)).map((locality) => <option key={locality.id} value={locality.nombre}>{locality.nombre}</option>)}
-            </select>
-            {localityFailure && <div className={local.loadError} role="alert">No pudimos cargar las localidades. <button type="button" className={styles.subtle} onClick={() => setLocalityRetry((n) => n + 1)}>Reintentar</button></div>}
+            </select>}
+            {localityFailure && !provinceFailure && <p className={styles.help} role="status">La lista no está disponible. Escribí tu localidad para continuar.</p>}
           </Field>
         </div>
       </section>
